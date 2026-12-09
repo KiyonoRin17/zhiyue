@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智约 · 校园共享空间预约平台</title>
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<div id="login-page" class="login-wrap">
+  <div class="login-card">
+    <div class="brand">
+      <div class="brand-mark">智</div>
+      <div><h1>智约</h1><p>校园共享空间预约平台</p></div>
+    </div>
+    <h2>登录</h2>
+    <div class="field"><label>学号 / 工号</label><input id="login-sid" value="20240001" placeholder="如 20240001"></div>
+    <div class="field"><label>密码</label><input id="login-pw" type="password" value="123456" placeholder="演示密码 123456"></div>
+    <button class="btn primary block" onclick="doLogin()">登 录</button>
+    <div class="hint">演示账号：20240001/123456（学生） · T001/123456（场地管理员） · ADMIN/123456（学院管理员）</div>
+    <details class="reg-box"><summary>没有账号？注册学生账号</summary>
+      <div class="field"><label>学号</label><input id="reg-sid" placeholder="学号"></div>
+      <div class="field"><label>姓名</label><input id="reg-name" placeholder="姓名"></div>
+      <div class="field"><label>密码</label><input id="reg-pw" type="password" placeholder="密码"></div>
+      <button class="btn block" onclick="doRegister()">注册</button>
+    </details>
+  </div>
+</div>
+
+<div id="app" class="app hidden">
+  <header class="topbar">
+    <div class="topbar-left"><span class="logo">智约</span><span class="subtitle">校园共享空间预约平台</span></div>
+    <div class="topbar-right">
+      <span id="user-info" class="user-info"></span>
+      <button class="btn ghost" onclick="doLogout()">退出</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="content" id="content"></main>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
