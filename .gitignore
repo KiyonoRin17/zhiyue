@@ -12,6 +12,10 @@ __pycache__/
 .venv/
 venv/
 
+# 密钥配置（含真实密钥，绝不提交；.env.example 模板可提交）
+.env
+.env.local
+
 # 编辑器 / 系统
 .vscode/
 .idea/

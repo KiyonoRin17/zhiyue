@@ -4,6 +4,23 @@
 """
 import os
 
+# ---------- 启动时自动加载 .env（零依赖，无 python-dotenv 也能用） ----------
+def _load_dotenv(path):
+    """读取 KEY=VALUE 形式的 .env，跳过注释与空行；已存在的环境变量不覆盖。"""
+    if not os.path.isfile(path):
+        return
+    with open(path, "r", encoding="utf-8-sig") as fh:
+        for raw in fh:
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, val = line.partition("=")
+            key, val = key.strip(), val.strip()
+            if key and key not in os.environ:
+                os.environ[key] = val.strip('"').strip("'")
+
+_load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
+
 # ---------- 业务规则卡参数（锁定，不得修改） ----------
 SLOT_MINUTES = 30          # 最小预约粒度：30 分钟
 MAX_DURATION_MINUTES = 180  # 单次最长时长：3 小时
@@ -46,6 +63,7 @@ OSS_BUCKET = os.environ.get("ZHIYUE_OSS_BUCKET", "")
 OSS_REGION = os.environ.get("ZHIYUE_OSS_REGION", "oss-cn-hangzhou")
 OSS_ACCESS_KEY_ID = os.environ.get("ZHIYUE_OSS_ACCESS_KEY_ID", "")
 OSS_ACCESS_KEY_SECRET = os.environ.get("ZHIYUE_OSS_ACCESS_KEY_SECRET", "")
+OSS_URL_EXPIRE = int(os.environ.get("ZHIYUE_OSS_URL_EXPIRE", str(7 * 24 * 3600)))  # 签名 URL 有效期：默认 7 天
 
 # 开放时间（每天）
 OPEN_HOUR = 8

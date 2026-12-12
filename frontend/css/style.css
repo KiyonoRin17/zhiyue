@@ -89,3 +89,13 @@ tr:hover td { background: #fafbfc; }
 .toast.error { background: var(--danger); }
 .toast.success { background: var(--success); }
 .empty { text-align: center; color: var(--muted); padding: 40px; }
+
+/* 对象存储上传（作业三） */
+.upload-box { margin-top: 8px; padding: 10px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg-soft, #f9fafb); }
+.upload-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.upload-file { font-size: 12px; max-width: 100%; margin-right: 6px; }
+.upload-result { margin-top: 6px; font-size: 12px; word-break: break-all; }
+.upload-thumb { max-width: 120px; max-height: 90px; border-radius: 6px; border: 1px solid var(--border); vertical-align: middle; }
+.upload-url { color: var(--primary); font-size: 11px; }
+.upload-meta { color: var(--muted); font-size: 11px; margin-top: 4px; }
+.hidden { display: none !important; }

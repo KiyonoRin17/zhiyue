@@ -15,8 +15,41 @@ const API = {
     const j = await r.json();
     if (j.code !== 0) throw new Error(j.message || '请求失败');
     return j.data;
+  },
+  async upload(file) {
+    const fd = new FormData();
+    fd.append('file', file);
+    const r = await fetch('/api/upload', { method: 'POST', body: fd });
+    const j = await r.json();
+    if (j.code !== 0) throw new Error(j.message || '上传失败');
+    return j.data;
   }
 };
+
+/* 对象存储：签到照片 / 场地图片（作业三） */
+async function uploadPhoto(inputId, resultId) {
+  const input = document.getElementById(inputId);
+  const file = input && input.files && input.files[0];
+  if (!file) { toast('请先选择图片', 'error'); return; }
+  try {
+    const data = await API.upload(file);
+    const box = document.getElementById(resultId);
+    if (box) {
+      const img = document.createElement('img');
+      img.src = data.url; img.className = 'upload-thumb'; img.alt = '上传预览';
+      const link = document.createElement('a');
+      link.href = data.url; link.target = '_blank';
+      link.textContent = data.url;
+      link.className = 'upload-url';
+      box.innerHTML = '';
+      box.appendChild(img);
+      box.appendChild(document.createElement('br'));
+      box.appendChild(link);
+      box.insertAdjacentHTML('beforeend', `<div class="upload-meta">后端 ${esc(data.backend)} · 二进制未入库，仅存 URL</div>`);
+    }
+    toast('上传成功，返回可访问 URL', 'success');
+  } catch (e) { toast('上传失败：' + e.message, 'error'); }
+}
 
 function toast(msg, type = '') {
   const el = document.getElementById('toast');
@@ -156,8 +189,18 @@ async function pageMine() {
     <div class="card">${rows.length ? `<table><thead><tr><th>单号</th><th>场地</th><th>日期</th><th>时段</th><th>状态</th><th>签到码</th><th>操作</th></tr></thead><tbody>` +
     rows.map(b => `<tr><td>${b.booking_no}</td><td>${esc(b.venue_name)}</td><td>${b.booking_date}</td><td>${b.start_time}-${b.end_time}</td>
       <td><span class="badge ${b.status}">${statusName(b.status)}</span></td><td>${esc(b.checkin_code)}</td>
-      <td>${b.status==='confirmed' ? `<button class="btn sm primary" onclick="doCheckin(${b.id})">签到</button> <button class="btn sm" onclick="doCancel(${b.id})">取消</button>` : ''}</td></tr>`).join('') +
+      <td>${b.status==='confirmed' ? `<button class="btn sm primary" onclick="doCheckin(${b.id})">签到</button> <button class="btn sm" onclick="toggleSigninUpload(${b.id})">签到照</button> <button class="btn sm" onclick="doCancel(${b.id})">取消</button>
+        <div id="signin-upload-${b.id}" class="upload-box hidden">
+          <label class="upload-label">上传签到照片（存对象存储，返回可访问 URL）</label>
+          <input type="file" id="signin-file-${b.id}" accept="image/*" class="upload-file">
+          <button class="btn sm" onclick="uploadPhoto('signin-file-${b.id}','signin-result-${b.id}')">上传</button>
+          <div id="signin-result-${b.id}" class="upload-result"></div>
+        </div>` : ''}</td></tr>`).join('') +
     '</tbody></table>' : '<div class="empty">暂无预约记录</div>'}</div>`);
+}
+function toggleSigninUpload(id) {
+  const box = document.getElementById('signin-upload-' + id);
+  if (box) box.classList.toggle('hidden');
 }
 async function doCheckin(id) {
   try { await API.post('/api/checkin', { booking_id: id, user_id: currentUser.id }); toast('签到成功', 'success'); pageMine(); }
@@ -239,7 +282,10 @@ async function pageNoshow() {
 }
 async function pageVenues() {
   const rows = await API.get('/api/venues');
-  setContent(pageHeader('场地管理', '场地基本信息一览（数据来自作业一规则卡与需求说明书）。') + `
-    <div class="card"><table><thead><tr><th>编号</th><th>名称</th><th>类型</th><th>容量</th><th>位置</th><th>设施</th><th>需审批</th></tr></thead><tbody>` +
-    rows.map(v => `<tr><td>${v.code}</td><td>${esc(v.name)}</td><td>${v.venue_type}</td><td>${v.capacity}</td><td>${esc(v.location)}</td><td>${esc(v.facilities)}</td><td>${v.need_approval?'是':'否'}</td></tr>`).join('') + '</tbody></table></div>');
+  setContent(pageHeader('场地管理', '场地基本信息一览 + 场地图片上传（对象存储）。') + `
+    <div class="card"><table><thead><tr><th>编号</th><th>名称</th><th>类型</th><th>容量</th><th>位置</th><th>设施</th><th>需审批</th><th>场地图片</th></tr></thead><tbody>` +
+    rows.map(v => `<tr><td>${v.code}</td><td>${esc(v.name)}</td><td>${v.venue_type}</td><td>${v.capacity}</td><td>${esc(v.location)}</td><td>${esc(v.facilities)}</td><td>${v.need_approval?'是':'否'}</td>
+      <td><input type="file" id="venue-file-${v.id}" accept="image/*" class="upload-file">
+        <button class="btn sm" onclick="uploadPhoto('venue-file-${v.id}','venue-result-${v.id}')">上传</button>
+        <div id="venue-result-${v.id}" class="upload-result"></div></td></tr>`).join('') + '</tbody></table></div>');
 }

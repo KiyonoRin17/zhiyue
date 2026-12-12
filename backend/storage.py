@@ -72,12 +72,20 @@ def _save_oss(data, filename):
         return _save_local(data, filename)
     if not (config.OSS_ACCESS_KEY_ID and config.OSS_ACCESS_KEY_SECRET and config.OSS_BUCKET):
         return _save_local(data, filename)
+    endpoint = f"https://{config.OSS_REGION}.aliyuncs.com"
     auth = oss2.Auth(config.OSS_ACCESS_KEY_ID, config.OSS_ACCESS_KEY_SECRET)
-    bucket = oss2.Bucket(auth, f"https://{config.OSS_REGION}.aliyuncs.com", config.OSS_BUCKET)
+    bucket = oss2.Bucket(auth, endpoint, config.OSS_BUCKET)
     key = _safe_name(filename)
     bucket.put_object(key, data)
-    url = f"https://{config.OSS_BUCKET}.{config.OSS_REGION}.aliyuncs.com/{key}"
-    return StorageResult(url, "oss", key)
+    # OSS 新建桶默认私有读，直接拼 URL 会 403；用签名 URL 保证"返回可访问 URL"。
+    try:
+        url = bucket.sign_url("GET", key, config.OSS_URL_EXPIRE)
+        backend = "oss"
+    except Exception:
+        # 兜底：桶若设为公共读，可直接拼 URL
+        url = f"https://{config.OSS_BUCKET}.{config.OSS_REGION}.aliyuncs.com/{key}"
+        backend = "oss-public"
+    return StorageResult(url, backend, key)
 
 
 def save(data, filename):
