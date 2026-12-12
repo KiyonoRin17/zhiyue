@@ -76,10 +76,19 @@
 
 | # | 检查项 | 状态 | 说明 |
 |---|---|---|---|
-| 6.1 | 签到照片/场地图片走对象存储 | ✅ 已完成 | `backend/storage.py`：local / COS / OSS 三后端 |
-| 6.2 | 上传成功返回可访问 URL | ✅ 已完成 | `/api/upload` 返回 `{url, backend, key}`，本地实测 URL 200 |
-| 6.3 | 二进制不进数据库 | ✅ 已完成 | DB 只存 URL 字符串 |
-| 6.4 | 云存储实际开通 | ☐ 待资源 | 无云账号；SDK 缺失/密钥空时自动降级 local |
+| 6.1 | 签到照片/场地图片走对象存储 | ✅ 已实测 | `backend/storage.py`：local / COS / OSS 三后端；前端已加签到照、场地图片上传入口 |
+| 6.2 | 上传成功返回可访问 URL | ✅ 已实测 | `/api/upload` 返回 `{url, backend, key}`；阿里云 OSS 签名 URL 实测 HTTP 200 且返回真实 PNG 字节 |
+| 6.3 | 二进制不进数据库 | ✅ 已实测 | 全库 8 张表无 BLOB 列；`checkins.photo_url` 仅存 OSS 签名 URL 字符串 |
+| 6.4 | 云存储实际开通 | ✅ 已实测 | 阿里云 OSS Bucket `zhiyue1`（oss-cn-hangzhou）已开通并真实上传；密钥仅存本地 `.env`（已 gitignore），未入仓库 |
+
+**实测记录（2026-12-12）**：`ZHIYUE_STORAGE=oss` 模式下，上传 1×1 PNG → 返回
+`https://zhiyue1.oss-cn-hangzhou.aliyuncs.com/...?OSSAccessKeyId=...`（签名 URL，有效期 7 天），
+urllib 真实访问返回 `HTTP 200 / 69 bytes / PNG 文件头正确`；签到接口携带该 URL 后，
+`checkins.photo_url` 存的是 URL 字符串（长度 >100，含签名参数），二进制图片未落库。
+
+> 说明：OSS 新建桶默认私有读，直接拼接的 URL 会 403，故 `backend/storage.py` 采用
+> `bucket.sign_url()` 生成带临时授权的签名 URL，保证"返回可访问 URL"这一验收点成立。
+> 桶名/地域/密钥不写入代码与文档，部署时通过 `.env` 注入（见 `.env.example`）。
 
 ---
 

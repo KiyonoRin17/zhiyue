@@ -3,6 +3,8 @@ let currentUser = null;
 let venuesCache = [];
 let selectedSlot = null;
 
+const signinPhotoUrls = {};
+
 const API = {
   async get(path) {
     const r = await fetch(path);
@@ -27,12 +29,13 @@ const API = {
 };
 
 /* 对象存储：签到照片 / 场地图片（作业三） */
-async function uploadPhoto(inputId, resultId) {
+async function uploadPhoto(inputId, resultId, bookingId) {
   const input = document.getElementById(inputId);
   const file = input && input.files && input.files[0];
   if (!file) { toast('请先选择图片', 'error'); return; }
   try {
     const data = await API.upload(file);
+    if (bookingId) signinPhotoUrls[bookingId] = data.url;
     const box = document.getElementById(resultId);
     if (box) {
       const img = document.createElement('img');
@@ -193,7 +196,7 @@ async function pageMine() {
         <div id="signin-upload-${b.id}" class="upload-box hidden">
           <label class="upload-label">上传签到照片（存对象存储，返回可访问 URL）</label>
           <input type="file" id="signin-file-${b.id}" accept="image/*" class="upload-file">
-          <button class="btn sm" onclick="uploadPhoto('signin-file-${b.id}','signin-result-${b.id}')">上传</button>
+          <button class="btn sm" onclick="uploadPhoto('signin-file-${b.id}','signin-result-${b.id}',${b.id})">上传</button>
           <div id="signin-result-${b.id}" class="upload-result"></div>
         </div>` : ''}</td></tr>`).join('') +
     '</tbody></table>' : '<div class="empty">暂无预约记录</div>'}</div>`);
@@ -203,8 +206,15 @@ function toggleSigninUpload(id) {
   if (box) box.classList.toggle('hidden');
 }
 async function doCheckin(id) {
-  try { await API.post('/api/checkin', { booking_id: id, user_id: currentUser.id }); toast('签到成功', 'success'); pageMine(); }
-  catch (e) { toast('签到失败：' + e.message, 'error'); }
+  try {
+    await API.post('/api/checkin', {
+      booking_id: id, user_id: currentUser.id,
+      photo_url: signinPhotoUrls[id] || ''
+    });
+    toast(signinPhotoUrls[id] ? '签到成功，签到照已存对象存储' : '签到成功', 'success');
+    delete signinPhotoUrls[id];
+    pageMine();
+  } catch (e) { toast('签到失败：' + e.message, 'error'); }
 }
 async function doCancel(id) {
   if (!confirm('确定取消该预约？')) return;

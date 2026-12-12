@@ -81,8 +81,9 @@ def get_my_bookings(user_id):
         return [_row_to_dict(r) for r in rows], config.ERR_OK
 
 
-def checkin(booking_id, user_id, code=None):
-    """扫码签到。预约开始前 15 分钟至开始后 15 分钟内可签。"""
+def checkin(booking_id, user_id, code=None, photo_url=""):
+    """扫码签到。预约开始前 15 分钟至开始后 15 分钟内可签。
+    photo_url 为上传到对象存储后的可访问 URL（作业三：签到照片存云端）。"""
     with transaction() as conn:
         b = conn.execute("SELECT * FROM bookings WHERE id=?", (booking_id,)).fetchone()
         if not b:
@@ -107,8 +108,8 @@ def checkin(booking_id, user_id, code=None):
             return None, config.ERR_CHECKIN_TOO_LATE
 
         conn.execute("UPDATE bookings SET status='checked_in' WHERE id=?", (booking_id,))
-        conn.execute("INSERT INTO checkins (booking_id,user_id,method) VALUES (?,?,?)",
-                     (booking_id, user_id, "qr" if code else "manual"))
+        conn.execute("INSERT INTO checkins (booking_id,user_id,method,photo_url) VALUES (?,?,?,?)",
+                     (booking_id, user_id, "qr" if code else "manual", photo_url or ""))
         row = conn.execute("SELECT * FROM bookings WHERE id=?", (booking_id,)).fetchone()
         return _row_to_dict(row), config.ERR_OK
 

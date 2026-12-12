@@ -188,7 +188,8 @@ def my_bookings():
 @app.post("/api/checkin")
 def checkin():
     data = request.get_json(silent=True) or {}
-    b, code = bs.checkin(int(data.get("booking_id", 0)), int(data.get("user_id", 0)), data.get("code"))
+    b, code = bs.checkin(int(data.get("booking_id", 0)), int(data.get("user_id", 0)),
+                         data.get("code"), data.get("photo_url", ""))
     if code:
         return fail(code)
     return ok(b)

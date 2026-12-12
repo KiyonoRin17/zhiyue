@@ -75,6 +75,7 @@ CREATE TABLE IF NOT EXISTS checkins (
     user_id         INTEGER NOT NULL,
     checkin_time    TEXT    NOT NULL DEFAULT (datetime('now','localtime')),
     method          TEXT    NOT NULL DEFAULT 'qr',
+    photo_url       TEXT    DEFAULT '',
     FOREIGN KEY (booking_id) REFERENCES bookings(id),
     FOREIGN KEY (user_id) REFERENCES users(id)
 );
@@ -169,6 +170,7 @@ CREATE TABLE IF NOT EXISTS checkins (
     user_id         INT          NOT NULL,
     checkin_time    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     method          VARCHAR(16)  NOT NULL DEFAULT 'qr',
+    photo_url       VARCHAR(1024) DEFAULT '',
     FOREIGN KEY (booking_id) REFERENCES bookings(id),
     FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -251,6 +253,24 @@ def transaction():
         conn.close()
 
 
+def _ensure_column(conn, table, column, coldef):
+    """幂等加列：列已存在则忽略（兼容老数据库升级）。"""
+    try:
+        if config.IS_MYSQL:
+            cols = [r[0] for r in conn.execute(
+                "SELECT column_name FROM information_schema.columns "
+                "WHERE table_schema=%s AND table_name=%s", (config.MYSQL_DATABASE, table)
+            ).fetchall()]
+            if column not in cols:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {coldef}")
+        else:
+            cols = [r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()]
+            if column not in cols:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {coldef}")
+    except Exception:
+        pass  # 并发或已存在时忽略
+
+
 def init_db(force=False):
     """建表。SQLite 会自动建 data 目录；MySQL 需提前建好数据库。"""
     if config.IS_MYSQL:
@@ -261,6 +281,7 @@ def init_db(force=False):
             for stmt in SCHEMA_MYSQL.split(";"):
                 if stmt.strip():
                     conn.execute(stmt)
+            _ensure_column(conn, "checkins", "photo_url", "VARCHAR(1024) DEFAULT ''")
             conn.commit()
         finally:
             conn.close()
@@ -274,6 +295,7 @@ def init_db(force=False):
         for stmt in SCHEMA_SQLITE.split(";"):
             if stmt.strip():
                 conn.execute(stmt)
+        _ensure_column(conn, "checkins", "photo_url", "TEXT")
         conn.commit()
     finally:
         conn.close()

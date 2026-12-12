@@ -117,6 +117,10 @@ zhiyue/
 
 云端 MySQL 与对象存储的完整变量清单（含密钥占位符写法）见 **`docs/deployment.md` 第 5 节**。
 
+**密钥配置**：复制 `.env.example` 为 `.env`，填入真实值即可，启动时自动加载（零依赖解析器）。
+`.env` 已在 `.gitignore` 中排除，绝不入库。对象存储的作业三验收状态见
+`docs/go-live-checklist.md` 第六节（阿里云 OSS 已实测：上传返回可访问 URL、二进制不入库）。
+
 示例：
 
 ```bash
