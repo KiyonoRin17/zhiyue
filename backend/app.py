@@ -15,7 +15,7 @@ from flask import Flask, jsonify, request, send_from_directory
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from backend import config
-from backend.db import init_db, get_connection, transaction
+from backend.db import init_db, get_connection, transaction, INSERT_IGNORE, now_str
 from backend.services import booking as bs
 from backend.services import stats as st
 from backend.services import recommend as rec
@@ -63,7 +63,7 @@ def seed():
         for wd in range(5):
             for vid in range(1, len(venues) + 1):
                 conn.execute(
-                    "INSERT OR IGNORE INTO venue_slots (venue_id,weekday,start_time,end_time) VALUES (?,?,?,?)",
+                    f"{INSERT_IGNORE} INTO venue_slots (venue_id,weekday,start_time,end_time) VALUES (?,?,?,?)",
                     (vid, wd, "08:00", "22:00"),
                 )
         users = [
@@ -98,6 +98,9 @@ def index():
 
 @app.get("/static/<path:filename>")
 def static_files(filename):
+    # 本地上传的文件走 data/uploads，其余走前端静态资源
+    if filename.startswith("uploads/"):
+        return send_from_directory(config.STORAGE_LOCAL_DIR, filename[len("uploads/"):])
     return send_from_directory(os.path.join(config.BASE_DIR, "frontend"), filename)
 
 
@@ -245,6 +248,28 @@ def recommend():
     if code:
         return fail(code)
     return ok(result)
+
+
+# ---------- 对象存储上传（作业三：签到照片 / 场地图片，二进制不进数据库） ----------
+@app.post("/api/upload")
+def upload():
+    from backend import storage
+    f = request.files.get("file")
+    if f is None or not f.filename:
+        return fail(config.ERR_UPLOAD_FAILED, "缺少文件字段 file")
+    data = f.read()
+    if not data:
+        return fail(config.ERR_UPLOAD_FAILED, "文件为空")
+    if len(data) > 8 * 1024 * 1024:
+        return fail(config.ERR_UPLOAD_FAILED, "文件超过 8MB")
+    result = storage.save(data, f.filename)
+    return ok(result.as_dict())
+
+
+@app.get("/api/storage/info")
+def storage_info():
+    from backend import storage
+    return ok({"configured": config.STORAGE_TYPE, "active": storage.active_backend()})
 
 
 # ---------- 规则卡参数（供前端展示与答辩解释） ----------

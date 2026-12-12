@@ -2,7 +2,7 @@
 import secrets
 from datetime import datetime, date, timedelta
 from .. import config
-from ..db import transaction
+from ..db import transaction, now_str
 from .slot import validate_slot, has_conflict
 
 
@@ -168,7 +168,7 @@ def approve_booking(booking_id, admin_id, approve=True):
         if adm["role"] == config.ROLE_VENUE_ADMIN and adm["managed_venue_id"] != b["venue_id"]:
             return None, config.ERR_PERMISSION_DENIED
         status = "confirmed" if approve else "cancelled"
-        conn.execute("UPDATE bookings SET status=?, decided_at=datetime('now','localtime'), decided_by=? WHERE id=?",
-                     (status, admin_id, booking_id))
+        conn.execute("UPDATE bookings SET status=?, decided_at=?, decided_by=? WHERE id=?",
+                     (status, now_str(), admin_id, booking_id))
         row = conn.execute("SELECT * FROM bookings WHERE id=?", (booking_id,)).fetchone()
         return _row_to_dict(row), config.ERR_OK

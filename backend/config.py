@@ -15,9 +15,37 @@ NO_SHOW_BAN_DAYS = 7        # 停 7 天
 
 # ---------- 运行时配置 ----------
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# 数据库类型：sqlite（本地默认） / mysql（云端）
+DB_TYPE = os.environ.get("ZHIYUE_DB_TYPE", "sqlite").strip().lower()
+IS_MYSQL = DB_TYPE == "mysql"
+
+# SQLite 配置
 DB_PATH = os.environ.get("ZHIYUE_DB", os.path.join(BASE_DIR, "data", "zhiyue.db"))
+
+# MySQL 配置（密钥类一律从环境变量读，仓库里不留真实值）
+MYSQL_HOST = os.environ.get("ZHIYUE_MYSQL_HOST", "127.0.0.1")
+MYSQL_PORT = int(os.environ.get("ZHIYUE_MYSQL_PORT", "3306"))
+MYSQL_USER = os.environ.get("ZHIYUE_MYSQL_USER", "zhiyue")
+MYSQL_PASSWORD = os.environ.get("ZHIYUE_MYSQL_PASSWORD", "")
+MYSQL_DATABASE = os.environ.get("ZHIYUE_MYSQL_DB", "zhiyue")
+MYSQL_CHARSET = os.environ.get("ZHIYUE_MYSQL_CHARSET", "utf8mb4")
+
 SECRET_KEY = os.environ.get("ZHIYUE_SECRET", "zhiyue-dev-secret-change-me")
 DEBUG = os.environ.get("ZHIYUE_DEBUG", "0") == "1"
+
+# 对象存储：local / cos（腾讯云）/ oss（阿里云）
+STORAGE_TYPE = os.environ.get("ZHIYUE_STORAGE", "local").strip().lower()
+STORAGE_LOCAL_DIR = os.environ.get("ZHIYUE_STORAGE_DIR", os.path.join(BASE_DIR, "data", "uploads"))
+STORAGE_BASE_URL = os.environ.get("ZHIYUE_STORAGE_BASE_URL", "")  # 本地对外访问前缀
+COS_BUCKET = os.environ.get("ZHIYUE_COS_BUCKET", "")
+COS_REGION = os.environ.get("ZHIYUE_COS_REGION", "ap-guangzhou")
+COS_SECRET_ID = os.environ.get("ZHIYUE_COS_SECRET_ID", "")
+COS_SECRET_KEY = os.environ.get("ZHIYUE_COS_SECRET_KEY", "")
+OSS_BUCKET = os.environ.get("ZHIYUE_OSS_BUCKET", "")
+OSS_REGION = os.environ.get("ZHIYUE_OSS_REGION", "oss-cn-hangzhou")
+OSS_ACCESS_KEY_ID = os.environ.get("ZHIYUE_OSS_ACCESS_KEY_ID", "")
+OSS_ACCESS_KEY_SECRET = os.environ.get("ZHIYUE_OSS_ACCESS_KEY_SECRET", "")
 
 # 开放时间（每天）
 OPEN_HOUR = 8
@@ -58,6 +86,7 @@ ERR_BANNED = 1015
 ERR_INVALID_CREDENTIALS = 1016
 ERR_USER_EXISTS = 1017
 ERR_BOOKING_NOT_CANCELLABLE = 1018
+ERR_UPLOAD_FAILED = 1019
 
 ERROR_MESSAGES = {
     ERR_END_BEFORE_START: "结束时间必须晚于开始时间",
@@ -78,4 +107,5 @@ ERROR_MESSAGES = {
     ERR_INVALID_CREDENTIALS: "用户名或密码错误",
     ERR_USER_EXISTS: "学号已注册",
     ERR_BOOKING_NOT_CANCELLABLE: "该预约状态不可取消",
+    ERR_UPLOAD_FAILED: "文件上传失败",
 }

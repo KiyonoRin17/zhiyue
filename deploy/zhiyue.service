@@ -1,0 +1,26 @@
+[Unit]
+Description=ZhiYue Booking Backend (Flask)
+After=network.target mysql.service
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/var/www/zhiyue
+# 环境变量按部署文档填写；密钥类用真实值，但绝不提交到仓库
+Environment=ZHIYUE_DB_TYPE=mysql
+Environment=ZHIYUE_MYSQL_HOST=127.0.0.1
+Environment=ZHIYUE_MYSQL_PORT=3306
+Environment=ZHIYUE_MYSQL_USER=zhiyue
+Environment=ZHIYUE_MYSQL_DB=zhiyue
+Environment=ZHIYUE_MYSQL_PASSWORD=__MYSQL_PASSWORD__
+Environment=ZHIYUE_SECRET=__SECRET_KEY__
+Environment=ZHIYUE_STORAGE=__STORAGE_TYPE__
+EnvironmentFile=-/etc/zhiyue/env              # 也可以把密钥放这里（chmod 600）
+ExecStart=/usr/bin/python3 backend/app.py
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

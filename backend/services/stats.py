@@ -1,4 +1,5 @@
 """利用率统计与爽约名单。"""
+from datetime import date, timedelta
 from .. import config
 from ..db import get_connection
 
@@ -15,11 +16,12 @@ def utilization(venue_id=None, days=7):
         venues = conn.execute(sql, args).fetchall()
         result = []
         slots_per_day = (config.CLOSE_HOUR - config.OPEN_HOUR) * 60 // config.SLOT_MINUTES
+        cutoff = (date.today() - timedelta(days=days)).isoformat()  # 跨库通用，避免 SQLite 专有 date()
         for v in venues:
             used = conn.execute(
                 "SELECT COUNT(*) AS c FROM bookings WHERE venue_id=? AND status IN ('confirmed','checked_in','completed')"
-                " AND booking_date >= date('now','localtime',?)",
-                (v["id"], f"-{days} days"),
+                " AND booking_date >= ?",
+                (v["id"], cutoff),
             ).fetchone()["c"]
             total = slots_per_day * days
             result.append({

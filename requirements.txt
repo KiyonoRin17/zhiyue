@@ -1,1 +1,9 @@
+# 核心依赖（本地 SQLite 模式只需这一项）
 Flask>=3.0,<4.0
+
+# 云端 MySQL 模式需要（作业三）：pip install pymysql
+# pymysql>=1.1,<2.0
+
+# 对象存储按需安装其一（作业三）：
+# 腾讯云 COS：pip install cos-python-sdk-v5
+# 阿里云 OSS：pip install oss2

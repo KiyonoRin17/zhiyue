@@ -4,6 +4,7 @@
 
 > 作业一 · 项目准备阶段的业务规则与验收口径以《业务规则卡确认单》为准，学期内不得变更。
 > 作业二 · 项目编码阶段，交付可运行代码 + 接口文档 + 数据库设计 + AI 使用日志。
+> 作业三 · 集成发布阶段，交付双方言数据库、对象存储适配、前后端契约联调、部署文档与上线记录单。
 
 ## 一、快速开始
 
@@ -50,13 +51,17 @@ python backend/app.py
 │  │  业务服务层 services/                                │  │
 │  │  slot.py(规则卡判定) booking.py stats.py recommend.py │  │
 │  └────────────────────┬───────────────────────────────┘  │
-└───────────────────────┼─────────────────────────────────┘
-                        │ sqlite3
-┌───────────────────────▼─────────────────────────────────┐
-│  SQLite 数据库 data/zhiyue.db                            │
-│  users / venues / venue_slots / bookings /               │
-│  checkins / credit_events / ai_recommend_logs            │
-└─────────────────────────────────────────────────────────┘
+└──────┬───────────────────────────────┬──────────────────┘
+       │ db.py 双方言                   │ storage.py 对象存储
+┌──────▼──────────────────┐   ┌────────▼──────────────────┐
+│ 数据库（可切换）          │   │ 图片存储（可切换）          │
+│ 本地: SQLite zhiyue.db   │   │ 本地: data/uploads         │
+│ 云端: MySQL 8.0          │   │ 云端: 腾讯云 COS / 阿里云 OSS│
+│ 7 张表，上层接口一致       │   │ 二进制不进库，只存 URL      │
+└─────────────────────────┘   └───────────────────────────┘
+
+部署形态（作业三）：Nginx 托管前端 + /api 同域反代到 Flask，
+systemd 守护后端，HTTPS 由 Let's Encrypt 提供，密钥走环境变量。
 ```
 
 ## 三、目录说明
@@ -64,14 +69,18 @@ python backend/app.py
 ```
 zhiyue/
 ├── backend/                   # 后端服务
-│   ├── app.py                 # Flask 入口：路由、种子数据、自动释放后台线程
-│   ├── config.py              # 全局配置与六项规则卡参数、错误码
-│   ├── db.py                  # SQLite 连接、schema、事务管理
+│   ├── app.py                 # Flask 入口：路由、种子数据、自动释放、上传接口
+│   ├── config.py              # 全局配置、规则卡参数、错误码、环境变量
+│   ├── db.py                  # SQLite / MySQL 双方言连接、schema、事务  ← 作业三
+│   ├── storage.py             # 对象存储适配（local / COS / OSS）  ← 作业三
 │   └── services/              # 业务服务层
 │       ├── slot.py            # 时段校验与 15 分钟间隔冲突判定
 │       ├── booking.py         # 预约/查询/签到/取消/自动释放/爽约
 │       ├── stats.py           # 利用率、爽约名单、待审批
 │       └── recommend.py       # AI 智能推荐打分算法
+├── deploy/                    # 部署配置模板  ← 作业三
+│   ├── nginx.conf             # 静态托管 + /api 反代 + 子路由回退
+│   └── zhiyue.service         # systemd 进程守护
 ├── frontend/                  # Web 前端（原生 HTML/CSS/JS）
 │   ├── index.html
 │   ├── css/style.css
@@ -83,11 +92,15 @@ zhiyue/
 │   ├── 低保真原型.pdf                  # 作业一
 │   ├── api.md                          # 作业二：接口文档
 │   ├── database.md                     # 作业二：数据库设计说明
-│   └── ai-log.md                       # 作业二：AI 使用日志（≥15 条）
+│   ├── ai-log.md                       # 作业二：AI 使用日志（≥15 条）
+│   ├── deployment.md                   # 作业三：部署文档  ← 作业三
+│   └── go-live-checklist.md            # 作业三：上线记录单  ← 作业三
 ├── scripts/                   # 运维脚本
-│   └── test_api.py            # 端到端验收测试
+│   ├── test_api.py            # 作业二：端到端验收测试（24 项）
+│   ├── test_contract.py       # 作业三：前后端契约联调（22 项）  ← 作业三
+│   └── seed_demo.py           # 作业三：初始化数据（<3 场地/<5 时段/<10 预约）  ← 作业三
 ├── tests/                     # 测试
-├── data/                      # 运行时生成的 SQLite 数据库
+├── data/                      # 运行时生成（已 gitignore）：SQLite 数据库与上传文件
 ├── requirements.txt
 └── README.md
 ```
@@ -96,16 +109,25 @@ zhiyue/
 
 | 变量 | 默认值 | 说明 |
 |---|---|---|
-| `ZHIYUE_DB` | `data/zhiyue.db` | 数据库文件路径，可指向其他位置 |
-| `ZHIYUE_SECRET` | `zhiyue-dev-secret-change-me` | Flask session 密钥，生产环境务必修改 |
+| `ZHIYUE_DB_TYPE` | `sqlite` | `sqlite` 本地 / `mysql` 云端（作业三） |
+| `ZHIYUE_DB` | `data/zhiyue.db` | SQLite 文件路径 |
+| `ZHIYUE_SECRET` | `zhiyue-dev-secret-change-me` | Flask 密钥，生产环境务必修改 |
 | `ZHIYUE_DEBUG` | `0` | 设为 `1` 开启 Flask 调试模式 |
+| `ZHIYUE_STORAGE` | `local` | 对象存储：`local` / `cos` / `oss`（作业三） |
+
+云端 MySQL 与对象存储的完整变量清单（含密钥占位符写法）见 **`docs/deployment.md` 第 5 节**。
 
 示例：
 
 ```bash
-# Windows PowerShell
-$env:ZHIYUE_DB = "D:\data\zhiyue.db"
-$env:ZHIYUE_SECRET = "my-secret-key"
+# Windows CMD（注意是反斜杠）
+set ZHIYUE_DB=D:\data\zhiyue.db
+python backend/app.py
+
+# 云端 MySQL
+set ZHIYUE_DB_TYPE=mysql
+set ZHIYUE_MYSQL_HOST=127.0.0.1
+set ZHIYUE_MYSQL_PASSWORD=<你的密码>
 python backend/app.py
 ```
 
@@ -136,10 +158,18 @@ python backend/app.py
 ## 七、验收测试
 
 ```bash
-python scripts/test_api.py
+python scripts/test_api.py        # 功能验收：24 项（作业二）
+python scripts/test_contract.py   # 前后端契约联调：22 项（作业三）
 ```
 
-覆盖：健康检查、登录、空档查询、预约下单、冲突判定、签到、取消、AI 推荐、统计、6 项规则卡边界用例。
+- `test_api.py`：健康检查、登录、空档查询、预约下单、冲突判定、签到、取消、AI 推荐、统计、6 项规则卡边界用例。
+- `test_contract.py`：模拟前端 `API.get/post` 的字段消费方式，逐接口验证 `{code,message,data}` 契约，消除"本地能跑、联调就崩"的字段错配。
+
+部署到云端、需要符合作业三初始化数据要求（<3 场地/<5 时段/<10 历史预约）时：
+
+```bash
+python scripts/seed_demo.py       # 覆盖写入演示数据，页面不空
+```
 
 ## 八、Git 仓库与分支策略
 
