@@ -27,7 +27,8 @@ BASE = "https://{env}.api.tcloudbasegateway.com/v1/rdb/rest"
 
 def _config():
     env = os.environ.get("CLOUDBASE_ENV_ID", "")
-    key = os.environ.get("CLOUDBASE_API_KEY", "")
+    # 云托管「API Key 设置」开关注入 CLOUDBASE_APIKEY，手动配置为 CLOUDBASE_API_KEY，两者都兼容
+    key = os.environ.get("CLOUDBASE_API_KEY", "") or os.environ.get("CLOUDBASE_APIKEY", "")
     if not env or not key:
         raise RuntimeError("PG-HTTP 模式需要 CLOUDBASE_ENV_ID 和 CLOUDBASE_API_KEY 环境变量")
     return BASE.format(env=env), key

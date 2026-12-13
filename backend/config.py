@@ -40,7 +40,9 @@ IS_PGHTTP = DB_TYPE == "pghttp"
 
 # CloudBase PG HTTP 访问（密钥只从环境变量读，仓库不留真实值）
 CLOUDBASE_ENV_ID = os.environ.get("CLOUDBASE_ENV_ID", "")
-CLOUDBASE_API_KEY = os.environ.get("CLOUDBASE_API_KEY", "")
+# 云托管「API Key 设置」开关注入的变量名是 CLOUDBASE_APIKEY（无下划线），
+# 手动配置用 CLOUDBASE_API_KEY，两者都兼容
+CLOUDBASE_API_KEY = os.environ.get("CLOUDBASE_API_KEY", "") or os.environ.get("CLOUDBASE_APIKEY", "")
 
 # SQLite 配置
 DB_PATH = os.environ.get("ZHIYUE_DB", os.path.join(BASE_DIR, "data", "zhiyue.db"))
