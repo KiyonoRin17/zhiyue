@@ -33,9 +33,14 @@ NO_SHOW_BAN_DAYS = 7        # 停 7 天
 # ---------- 运行时配置 ----------
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# 数据库类型：sqlite（本地默认） / mysql（云端）
+# 数据库类型：sqlite（本地默认） / mysql（云端） / pghttp（CloudBase PG over HTTP）
 DB_TYPE = os.environ.get("ZHIYUE_DB_TYPE", "sqlite").strip().lower()
 IS_MYSQL = DB_TYPE == "mysql"
+IS_PGHTTP = DB_TYPE == "pghttp"
+
+# CloudBase PG HTTP 访问（密钥只从环境变量读，仓库不留真实值）
+CLOUDBASE_ENV_ID = os.environ.get("CLOUDBASE_ENV_ID", "")
+CLOUDBASE_API_KEY = os.environ.get("CLOUDBASE_API_KEY", "")
 
 # SQLite 配置
 DB_PATH = os.environ.get("ZHIYUE_DB", os.path.join(BASE_DIR, "data", "zhiyue.db"))

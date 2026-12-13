@@ -1,6 +1,10 @@
 # 核心依赖（本地 SQLite 模式只需这一项）
 Flask>=3.0,<4.0
 
+# 云托管 PG-HTTP 数据层 / WSGI 服务所需（本地不装也不影响 SQLite 模式）
+requests>=2.31,<3.0
+gunicorn>=21.0,<22.0
+
 # 云端 MySQL 模式需要（作业三）：pip install pymysql
 # pymysql>=1.1,<2.0
 

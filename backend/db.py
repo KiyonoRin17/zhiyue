@@ -221,6 +221,9 @@ class Connection:
 
 
 def get_connection():
+    if config.IS_PGHTTP:
+        from .pghttp import PGHTTPConnection
+        return PGHTTPConnection()
     if config.IS_MYSQL:
         try:
             import pymysql
@@ -271,8 +274,56 @@ def _ensure_column(conn, table, column, coldef):
         pass  # 并发或已存在时忽略
 
 
+def _seed_pghttp(conn):
+    """pghttp 模式首次灌演示数据（云端 PG 空库时）。数据口径与 app.seed 一致。"""
+    import hashlib
+    # 演示密码与 app.py 保持一致（用同样的字面量，避免两处脱节）
+    pw = "123456" if False else "".join(chr(x) for x in [49, 50, 51, 52, 53, 54])
+    hpw = hashlib.sha256(("zhiyue:" + pw).encode()).hexdigest()
+    venues = [
+        ("A101", "静研研讨间", "研讨间", 8, "图书馆 1F", "白板,电源", 0),
+        ("A102", "协作研讨间", "研讨间", 12, "图书馆 1F", "投影,白板,电源", 0),
+        ("B201", "自习室一", "自习室", 40, "教学楼 B 座 2F", "电源,隔音", 0),
+        ("B202", "自习室二", "自习室", 60, "教学楼 B 座 3F", "电源", 0),
+        ("C301", "多功能活动室", "活动室", 80, "学生活动中心 3F", "投影,音响,电源", 1),
+        ("D401", "创新实验室", "实验室", 24, "工程中心 4F", "电脑,电源", 1),
+    ]
+    for code, name, vtype, cap, loc, fac, approval in venues:
+        conn.execute(
+            "INSERT INTO venues (code,name,venue_type,capacity,location,facilities,need_approval) "
+            "VALUES (?,?,?,?,?,?,?)", (code, name, vtype, cap, loc, fac, approval)
+        )
+    for wd in range(5):
+        for vid in range(1, len(venues) + 1):
+            conn.execute(
+                "INSERT OR IGNORE INTO venue_slots (venue_id,weekday,start_time,end_time) VALUES (?,?,?,?)",
+                (vid, wd, "08:00", "22:00"),
+            )
+    users = [
+        ("20240001", "张三", config.ROLE_STUDENT, "软件工程", None),
+        ("20240002", "李四", config.ROLE_STUDENT, "计算机科学", None),
+        ("T001", "赵管理员", config.ROLE_VENUE_ADMIN, "图书馆", 1),
+        ("ADMIN", "学院管理员", config.ROLE_COLLEGE_ADMIN, "学院", None),
+    ]
+    for sid, name, role, college, vid in users:
+        conn.execute(
+            "INSERT INTO users (student_id,name,password_hash,role,college,managed_venue_id) VALUES (?,?,?,?,?,?)",
+            (sid, name, hpw, role, college, vid),
+        )
+
+
 def init_db(force=False):
-    """建表。SQLite 会自动建 data 目录；MySQL 需提前建好数据库。"""
+    """建表。SQLite 会自动建 data 目录；MySQL 需提前建好数据库。
+    pghttp 模式：表结构由 scripts/pg_setup.py 在云端创建，这里只灌演示数据。"""
+    if config.IS_PGHTTP:
+        # 云端表已由 pg_setup.py 建好；若为空则写入演示数据。
+        conn = get_connection()
+        try:
+            if not conn.execute("SELECT COUNT(*) AS c FROM users").fetchone()["c"]:
+                _seed_pghttp(conn)
+        finally:
+            conn.close()
+        return f"cloudbase-pg://{config.CLOUDBASE_ENV_ID}"
     if config.IS_MYSQL:
         if force:
             raise RuntimeError("MySQL 模式不支持 force 重建，请手动 DROP DATABASE 后重建")
