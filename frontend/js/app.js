@@ -5,15 +5,21 @@ let selectedSlot = null;
 
 const signinPhotoUrls = {};
 
+/* API 基址：本地运行走相对路径（Flask 提供），线上静态托管走云托管域名。
+   可用 window.ZHIYUE_API_BASE 覆盖，便于切换环境。 */
+const CLOUD_API_BASE = 'https://zhiyue-364687-8-1559176696.sh.run.tcloudbase.com';
+const API_BASE = (window.ZHIYUE_API_BASE ||
+  (/^(localhost|127\.0\.0\.1)$/i.test(location.hostname) ? '' : CLOUD_API_BASE));
+
 const API = {
   async get(path) {
-    const r = await fetch(path);
+    const r = await fetch(API_BASE + path);
     const j = await r.json();
     if (j.code !== 0) throw new Error(j.message || '请求失败');
     return j.data;
   },
   async post(path, body) {
-    const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    const r = await fetch(API_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
     const j = await r.json();
     if (j.code !== 0) throw new Error(j.message || '请求失败');
     return j.data;
@@ -21,7 +27,7 @@ const API = {
   async upload(file) {
     const fd = new FormData();
     fd.append('file', file);
-    const r = await fetch('/api/upload', { method: 'POST', body: fd });
+    const r = await fetch(API_BASE + '/api/upload', { method: 'POST', body: fd });
     const j = await r.json();
     if (j.code !== 0) throw new Error(j.message || '上传失败');
     return j.data;

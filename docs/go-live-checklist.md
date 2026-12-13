@@ -21,16 +21,16 @@
 
 ---
 
-## 二、域名与证书
+## 二、域名与证书（作业标注：无条件的同学不要求）
 
 | # | 检查项 | 状态 | 说明 |
 |---|---|---|---|
-| 2.1 | 已备案域名 | ☐ 待资源（未购买/备案） | — |
-| 2.2 | HTTPS 证书有效未过期 | ☐ 待资源 | Certbot 步骤见部署文档第 8 节 |
-| 2.3 | https:// 可访问 | ☐ 待资源 | Nginx 443 配置已备妥 |
-| 2.4 | 小程序后台配置合法域名 | ☐ 待资源（无小程序账号） | 域名清单见部署文档第 9 节 |
+| 2.1 | 已备案域名 | ⊘ 不要求（无域名资源） | 按作业豁免条款，不虚构域名 |
+| 2.2 | HTTPS 证书有效未过期 | ⊘ 不要求 | 无域名则无证书；Certbot 步骤仍见部署文档第 8 节 |
+| 2.3 | https:// 可访问 | ⊘ 不要求 | 无域名时按 HTTP + 服务器 IP 部署 |
+| 2.4 | 小程序后台配置合法域名 | ⊘ 不要求（无小程序账号） | 域名清单见部署文档第 9 节 |
 
-**已备妥**：`deploy/nginx.conf` 含 443 + 证书路径配置模板与 HTTP→HTTPS 跳转规则，填入域名即可用。
+**已备妥**：`deploy/nginx.conf` 含 443 + 证书路径配置模板与 HTTP→HTTPS 跳转规则，将来有域名时填入即可用。
 
 ---
 
@@ -54,7 +54,7 @@
 | 4.1 | MySQL 部署 | ☐ 待资源 | 本地 SDL 兼容已静态校验 |
 | 4.2 | 建表 7 张 | ✅ 已备妥 DDL | `backend/db.py::SCHEMA_MYSQL`，符合 MySQL 规范 |
 | 4.3 | 数据迁移脚本 | ✅ 已完成 | `ZHIYUE_DB_TYPE=mysql` 一键切换 |
-| 4.4 | 初始化数据符合要求 | ✅ 已完成 | `scripts/seed_demo.py`：2 场地 / 4 时段 / 8 历史预约 |
+| 4.4 | 初始化数据符合要求 | ✅ 已完成 | `scripts/seed_demo.py`：3 场地 / 5 时段 / 10 历史预约（≥3/≥5/≥10） |
 
 **关键设计**：SQLite 专有语法（`AUTOINCREMENT` / `datetime('now')` / `INSERT OR IGNORE`）已全部消除或封装为方言常量，业务层时间用 Python 计算，两套数据库上层接口一致。
 
@@ -96,23 +96,44 @@ urllib 真实访问返回 `HTTP 200 / 69 bytes / PNG 文件头正确`；签到�
 
 | 作业三交付物 | 本组提供 |
 |---|---|
-| 1. 线上地址 + 小程序二维码 | ☐ 待资源（见上方说明，未虚构） |
+| 1. 线上地址 + 小程序二维码 | ✅ 线上地址已上线（CloudBase 静态托管，见下方）；小程序二维码 ⊘ 不要求（无小程序账号） |
 | 2. 三个角色演示账号 | ✅ 学生 `20240001` / 场地管理员 `T001` / 学院管理员 `ADMIN`，密码均 `123456`，评审期间不修改 |
 | 3. 上线记录单（六段逐项勾选 + 关键截图） | ✅ 本文件（截图位见下，因无资源未附云控制台截图） |
 | 4. 部署文档（空服务器到可访问 + 环境变量占位符） | ✅ `docs/deployment.md` |
-| 5. 初始化数据（<3 场地 / <5 时段 / <10 历史预约） | ✅ `scripts/seed_demo.py` |
+| 5. 初始化数据（≥3 场地 / ≥5 时段 / ≥10 历史预约） | ✅ `scripts/seed_demo.py` |
+
+### 线上地址（前后端全通，2026-12-13 实测）
+
+- **URL**：`https://obliged-hyena-d5g95251bcc2065d5-1559176696.tcloudbaseapp.com/`
+- **平台**：腾讯云 CloudBase —— 静态网站托管（`tcb hosting`，ap-shanghai）承载前端，云托管 CloudRun 承载后端 API，
+  数据库使用 CloudBase PostgreSQL（经 HTTP API/PostgREST 访问）。
+- **云托管 API 域名**：`https://zhiyue-364687-8-1559176696.sh.run.tcloudbase.com`
+- **实测（2026-12-13）**：
+  - 页面 `/`、`/static/css/style.css`、`/static/js/app.js` 均 HTTP 200；
+  - `GET /api/venues` 返回 `code:0` 及 6 个场地数据；
+  - `POST /api/login`（`20240001`/`123456`）返回 `code:0` 及用户信息；
+  - 跨域请求带 `Access-Control-Allow-Origin: *`，线上页面可正常调用后端。
+- **前后端联通方式**：前端 `frontend/js/app.js` 自动判断运行环境——本地（localhost）走相对路径由 Flask 提供 API，
+  线上静态托管则把 `/api/*` 指向云托管域名，实现同一份代码本地/线上两用。
+- **演示账号**：`20240001` / `123456`（学生）、`T001` / `123456`（场地管理员）、`ADMIN` / `123456`（学院管理员）。
 
 ---
 
 ## 八、关键截图位（拿到资源后补）
 
-> 以下为需补截图的位置，当前因无云资源留空，不粘贴无关图片冒充：
+> 截图统一放在 `docs/screenshots/` 目录，命名与打码要求见该目录的 `README.md`。
+> 当前因无云资源留空，不粘贴无关图片冒充。
 
-- [ ] 证书信息截图（Certbot 签发成功 / 证书有效期）
-- [ ] 安全组 / 白名单截图（MySQL 访问白名单）
-- 数据库备份截图（`mysqldump` 定时任务）
-- [ ] Nginx 反代配置截图（`nginx -t` 通过 + /api 反代）
-- [ ] systemd 服务状态截图（`systemctl status zhiyue` active）
+| # | 验收截图 | 应放文件（相对本文件） | 状态 |
+|---|---|---|---|
+| 8.1 | 证书信息（Certbot 签发成功 / 证书有效期） | `screenshots/01-certificate.png` | ⊘ 不适用（无域名/证书，按作业豁免） |
+| 8.2 | 安全组 / 白名单（MySQL 访问白名单） | `screenshots/02-whitelist.png` | ☐ 待补 |
+| 8.3 | 数据库备份（`mysqldump` 定时任务） | `screenshots/03-backup.png` | ☐ 待补 |
+| 8.4 | Nginx 反代（`nginx -t` 通过 + /api 反代） | `screenshots/04-nginx-proxy.png` | ☐ 待补 |
+| 8.5 | systemd 服务状态（`systemctl status zhiyue` active） | `screenshots/05-systemd.png` | ☐ 待补 |
+
+图片放入后，把上表对应“状态”列替换成图片引用即可在记录单中显示，例如：
+`![证书信息](screenshots/01-certificate.png)`。路径相对本文件，不要写成 `docs/screenshots/...`。
 
 ---
 

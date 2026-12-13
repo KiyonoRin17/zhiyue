@@ -8,6 +8,12 @@
 
 ## 一、快速开始
 
+> **在线演示地址（前后端全通）**：https://obliged-hyena-d5g95251bcc2065d5-1559176696.tcloudbaseapp.com/
+> （腾讯云 CloudBase 静态托管前端 + 云托管后端，2026-12-13 实测。页面会自动把 `/api/*` 请求转发到云托管域名，
+> 登录/预约/签到等交互在线上即可完整体验。演示账号：`20240001` / 密码 `123456`。
+> 云托管 API 域名：`https://zhiyue-364687-8-1559176696.sh.run.tcloudbase.com`，数据库为 CloudBase PostgreSQL。
+> 本地运行仍走本地 SQLite，详见下方「本地运行」。）
+
 ```bash
 # 1. 克隆
 git clone https://github.com/KiyonoRin17/zhiyue.git
@@ -98,7 +104,7 @@ zhiyue/
 ├── scripts/                   # 运维脚本
 │   ├── test_api.py            # 作业二：端到端验收测试（24 项）
 │   ├── test_contract.py       # 作业三：前后端契约联调（22 项）  ← 作业三
-│   └── seed_demo.py           # 作业三：初始化数据（<3 场地/<5 时段/<10 预约）  ← 作业三
+│   └── seed_demo.py           # 作业三：初始化数据（≥3 场地/≥5 时段/≥10 预约）  ← 作业三
 ├── tests/                     # 测试
 ├── data/                      # 运行时生成（已 gitignore）：SQLite 数据库与上传文件
 ├── requirements.txt
@@ -169,7 +175,7 @@ python scripts/test_contract.py   # 前后端契约联调：22 项（作业三�
 - `test_api.py`：健康检查、登录、空档查询、预约下单、冲突判定、签到、取消、AI 推荐、统计、6 项规则卡边界用例。
 - `test_contract.py`：模拟前端 `API.get/post` 的字段消费方式，逐接口验证 `{code,message,data}` 契约，消除"本地能跑、联调就崩"的字段错配。
 
-部署到云端、需要符合作业三初始化数据要求（<3 场地/<5 时段/<10 历史预约）时：
+部署到云端、需要符合作业三初始化数据要求（≥3 场地/≥5 时段/≥10 历史预约）时：
 
 ```bash
 python scripts/seed_demo.py       # 覆盖写入演示数据，页面不空
