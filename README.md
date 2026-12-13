@@ -14,6 +14,9 @@
 > 云托管 API 域名：`https://zhiyue-364687-8-1559176696.sh.run.tcloudbase.com`，数据库为 CloudBase PostgreSQL。
 > 本地运行仍走本地 SQLite，详见下方「本地运行」。）
 
+> **微信小程序**：原生小程序体验版已发布（AppID `wx176b17d6401d9739`），通过 `wx.cloud.callContainer` 内网调用后端，
+> 工程在同级目录 `zhiyue-miniprogram/`；二维码见 `docs/go-live-checklist.md` 第八节。
+
 ```bash
 # 1. 克隆
 git clone https://github.com/KiyonoRin17/zhiyue.git

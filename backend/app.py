@@ -78,6 +78,20 @@ def seed():
                 "INSERT INTO users (student_id,name,password_hash,role,college,managed_venue_id) VALUES (?,?,?,?,?,?)",
                 (sid, name, _hash_pw("123456"), role, college, vid),
             )
+        # 历史预约 10 条（作业三：演示时页面不为空），分布在过去 7 天，状态多样
+        import secrets as _secrets
+        statuses = ["completed", "completed", "completed", "completed", "completed",
+                    "no_show", "cancelled", "completed", "completed", "no_show"]
+        for i, st in enumerate(statuses):
+            d = (date.today() - timedelta(days=(i % 7) + 1)).isoformat()
+            start = ["09:00", "10:30", "14:00", "15:30"][i % 4]
+            end = ["10:00", "11:30", "15:00", "16:30"][i % 4]
+            conn.execute(
+                "INSERT INTO bookings (booking_no,user_id,venue_id,booking_date,start_time,end_time,"
+                "purpose,attendee_count,status,checkin_code,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (f"ZYHIST{i:04d}", 1, (i % 6) + 1, d, start, end,
+                 "历史演示", 4, st, _secrets.token_urlsafe(12), now_str()),
+            )
 
 
 def auto_release_worker():

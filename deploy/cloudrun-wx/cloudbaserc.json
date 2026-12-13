@@ -1,0 +1,7 @@
+{
+  "envId": "prod-d4gzv2d34d7674f0f",
+  "$schema": "https://static.cloudbase.net/cli/cloudbaserc.schema.json",
+  "cloudrun": {
+    "name": "zhiyue"
+  }
+}

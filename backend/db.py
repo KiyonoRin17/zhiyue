@@ -277,8 +277,8 @@ def _ensure_column(conn, table, column, coldef):
 def _seed_pghttp(conn):
     """pghttp 模式首次灌演示数据（云端 PG 空库时）。数据口径与 app.seed 一致。"""
     import hashlib
-    # 演示密码与 app.py 保持一致（用同样的字面量，避免两处脱节）
-    pw = "123456" if False else "".join(chr(x) for x in [49, 50, 51, 52, 53, 54])
+    # 演示密码统一为 123456，与 app.py / seed_demo.py 保持一致（评审期间不修改）
+    pw = "123456"
     hpw = hashlib.sha256(("zhiyue:" + pw).encode()).hexdigest()
     venues = [
         ("A101", "静研研讨间", "研讨间", 8, "图书馆 1F", "白板,电源", 0),
@@ -309,6 +309,21 @@ def _seed_pghttp(conn):
         conn.execute(
             "INSERT INTO users (student_id,name,password_hash,role,college,managed_venue_id) VALUES (?,?,?,?,?,?)",
             (sid, name, hpw, role, college, vid),
+        )
+    # 历史预约 10 条（作业三：演示时页面不为空），与 app.py::seed / seed_demo.py 口径一致
+    from datetime import date, timedelta
+    import secrets as _secrets
+    statuses = ["completed", "completed", "completed", "completed", "completed",
+                "no_show", "cancelled", "completed", "completed", "no_show"]
+    for i, st in enumerate(statuses):
+        d = (date.today() - timedelta(days=(i % 7) + 1)).isoformat()
+        start = ["09:00", "10:30", "14:00", "15:30"][i % 4]
+        end = ["10:00", "11:30", "15:00", "16:30"][i % 4]
+        conn.execute(
+            "INSERT INTO bookings (booking_no,user_id,venue_id,booking_date,start_time,end_time,"
+            "purpose,attendee_count,status,checkin_code,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (f"ZYHIST{i:04d}", 1, (i % 6) + 1, d, start, end,
+             "历史演示", 4, st, _secrets.token_urlsafe(12), now_str()),
         )
 
 
