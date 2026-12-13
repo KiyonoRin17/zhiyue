@@ -71,6 +71,11 @@ def main():
         _, j = post("/api/bookings", {"user_id": uid, "venue_id": 2, "date": d, "start": s, "end": e})
         check("边界-" + name, j["code"] == expect, f"got {j['code']}, want {expect}")
 
+    # 当天已过去的时段不可预约：预约今天 08:00-08:30（清晨，测试运行时必然已过）
+    _, j = post("/api/bookings", {"user_id": uid, "venue_id": 2, "date": date.today().isoformat(),
+                                  "start": "08:00", "end": "08:30"})
+    check("边界-当天已过去时段被拒", j["code"] == config.ERR_PAST_SLOT, f"got {j['code']}, want {config.ERR_PAST_SLOT}")
+
     print("\n=== 预约与冲突 ===")
     _, j = post("/api/bookings", {"user_id": uid, "venue_id": 2, "date": tomorrow,
                                   "start": "10:00", "end": "11:00", "purpose": "研讨"})

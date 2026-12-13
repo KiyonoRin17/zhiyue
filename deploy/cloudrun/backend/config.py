@@ -3,6 +3,20 @@
 六项参数来自作业一《业务规则卡确认单》，学期内不得变更。
 """
 import os
+from datetime import datetime, timezone, timedelta as _timedelta
+
+# 云容器通常为 UTC 时区，业务"当前时间"统一按北京时间(UTC+8)判断，避免时段规则错位
+CN_TZ = timezone(_timedelta(hours=8))
+
+
+def now_cn():
+    """返回北京时间的可比较 datetime（去掉 tzinfo，便于与 naive 时段比较）。"""
+    return datetime.now(CN_TZ).replace(tzinfo=None)
+
+
+def today_cn():
+    """返回北京时间的 date。"""
+    return now_cn().date()
 
 # ---------- 启动时自动加载 .env（零依赖，无 python-dotenv 也能用） ----------
 def _load_dotenv(path):
@@ -112,6 +126,7 @@ ERR_INVALID_CREDENTIALS = 1016
 ERR_USER_EXISTS = 1017
 ERR_BOOKING_NOT_CANCELLABLE = 1018
 ERR_UPLOAD_FAILED = 1019
+ERR_PAST_SLOT = 1021        # 当天已过去的时段不可预约
 
 ERROR_MESSAGES = {
     ERR_END_BEFORE_START: "结束时间必须晚于开始时间",
@@ -133,4 +148,5 @@ ERROR_MESSAGES = {
     ERR_USER_EXISTS: "学号已注册",
     ERR_BOOKING_NOT_CANCELLABLE: "该预约状态不可取消",
     ERR_UPLOAD_FAILED: "文件上传失败",
+    ERR_PAST_SLOT: "该时段已过去，不能预约",
 }

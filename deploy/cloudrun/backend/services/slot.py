@@ -20,7 +20,7 @@ def validate_slot(booking_date, start, end, today=None):
 
     顺序：跨天 → 前后关系 → 粒度 → 时长 → 预约窗口。
     """
-    today = today or date.today()
+    today = today or config.today_cn()
     try:
         d = date.fromisoformat(booking_date)
         s = _to_minutes(start)
@@ -47,6 +47,12 @@ def validate_slot(booking_date, start, end, today=None):
     # 预约窗口：仅允许当日起 7 天内
     if d < today or d > today + timedelta(days=config.BOOKING_WINDOW_DAYS - 1):
         return False, config.ERR_OUT_OF_WINDOW
+
+    # 当天已过去的时段不可预约（结束时刻 <= 当前北京时间视为已过去）
+    if d == today:
+        end_dt = datetime.strptime(f"{booking_date} {end}", "%Y-%m-%d %H:%M")
+        if end_dt <= config.now_cn():
+            return False, config.ERR_PAST_SLOT
 
     return True, config.ERR_OK
 

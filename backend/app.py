@@ -289,7 +289,7 @@ def rules():
 
 @app.get("/api/health")
 def health():
-    return ok({"status": "healthy", "version": "1.0"})
+    return ok({"status": "healthy", "version": "1.1", "past_slot_rule": True})
 
 
 if __name__ == "__main__":

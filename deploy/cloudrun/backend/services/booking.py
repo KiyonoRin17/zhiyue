@@ -12,7 +12,7 @@ def _row_to_dict(row):
 
 def create_booking(user_id, venue_id, booking_date, start, end, purpose="", attendee_count=1, today=None):
     """预约下单。返回 (booking_dict, err_code)。"""
-    today = today or date.today()
+    today = today or config.today_cn()
     ok, code = validate_slot(booking_date, start, end, today)
     if not ok:
         return None, code
@@ -22,7 +22,7 @@ def create_booking(user_id, venue_id, booking_date, start, end, purpose="", atte
         user = conn.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
         if not user:
             return None, config.ERR_INVALID_CREDENTIALS
-        if user["banned_until"] and user["banned_until"] > date.today().isoformat():
+        if user["banned_until"] and user["banned_until"] > config.today_cn().isoformat():
             return None, config.ERR_BANNED
 
         venue = conn.execute("SELECT * FROM venues WHERE id=? AND status='active'", (venue_id,)).fetchone()
@@ -40,7 +40,7 @@ def create_booking(user_id, venue_id, booking_date, start, end, purpose="", atte
         if has_conflict([(r["start_time"], r["end_time"]) for r in existing], start, end):
             return None, config.ERR_SLOT_CONFLICT
 
-        booking_no = "ZY" + datetime.now().strftime("%Y%m%d%H%M%S") + secrets.token_hex(2).upper()
+        booking_no = "ZY" + config.now_cn().strftime("%Y%m%d%H%M%S") + secrets.token_hex(2).upper()
         checkin_code = secrets.token_urlsafe(12)
         status = "pending" if venue["need_approval"] else "confirmed"
         cur = conn.execute(
@@ -67,7 +67,13 @@ def query_availability(venue_id, booking_date):
         intervals = [(r["start_time"], r["end_time"]) for r in booked]
         result = []
         for s, e in generate_slots(booking_date, f"{venue['open_hour']:02d}:00", f"{venue['close_hour']:02d}:00"):
-            result.append({"start": s, "end": e, "available": not has_conflict(intervals, s, e)})
+            conflict = has_conflict(intervals, s, e)
+            # 当天已过去的时段标记为不可约（统一用北京时间）
+            past = False
+            if booking_date == config.today_cn().isoformat():
+                end_dt = datetime.strptime(f"{booking_date} {e}", "%Y-%m-%d %H:%M")
+                past = end_dt <= config.now_cn()
+            result.append({"start": s, "end": e, "available": not conflict and not past})
         return {"venue_id": venue_id, "date": booking_date, "slots": result}, config.ERR_OK
 
 
@@ -98,7 +104,7 @@ def checkin(booking_id, user_id, code=None, photo_url=""):
             return None, config.ERR_BOOKING_NOT_CANCELLABLE
 
         start_dt = datetime.strptime(f"{b['booking_date']} {b['start_time']}", "%Y-%m-%d %H:%M")
-        now = datetime.now()
+        now = config.now_cn()
         if now < start_dt - timedelta(minutes=config.AUTO_RELEASE_MINUTES):
             return None, config.ERR_CHECKIN_TOO_EARLY
         if now > start_dt + timedelta(minutes=config.AUTO_RELEASE_MINUTES):
@@ -120,7 +126,7 @@ def _apply_no_show(conn, user_id, booking_id):
     conn.execute("INSERT INTO credit_events (user_id,booking_id,event_type,delta,note) VALUES (?,?,?,?,?)",
                  (user_id, booking_id, "no_show", -10, f"爽约累计 {u['no_show_count']} 次"))
     if u["no_show_count"] >= config.NO_SHOW_LIMIT:
-        until = (date.today() + timedelta(days=config.NO_SHOW_BAN_DAYS)).isoformat()
+        until = (config.today_cn() + timedelta(days=config.NO_SHOW_BAN_DAYS)).isoformat()
         conn.execute("UPDATE users SET banned_until=?, no_show_count=0 WHERE id=?", (until, user_id))
 
 
@@ -131,7 +137,7 @@ def auto_release():
         rows = conn.execute(
             "SELECT * FROM bookings WHERE status='confirmed'"
         ).fetchall()
-        now = datetime.now()
+        now = config.now_cn()
         for b in rows:
             start_dt = datetime.strptime(f"{b['booking_date']} {b['start_time']}", "%Y-%m-%d %H:%M")
             if now > start_dt + timedelta(minutes=config.AUTO_RELEASE_MINUTES):
